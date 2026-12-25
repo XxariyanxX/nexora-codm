@@ -1,4 +1,4 @@
-name: Build NEXORA v3.2 Android APK
+name: Build NEXORA v3.3 Android APK
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nexora-v3-2-android-${{ github.ref }}
+  group: nexora-v3-3-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -20,22 +20,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Locate and extract NEXORA v3.2
+      - name: Locate and extract NEXORA v3.3
         id: locate
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "NEXORA-v3.2.zip" ]; then
-            unzip -q "NEXORA-v3.2.zip" -d _nexora_source
-            echo "project_dir=_nexora_source/NEXORA-v3.2" >> "$GITHUB_OUTPUT"
-          elif [ -d "NEXORA-v3.2/android" ]; then
-            echo "project_dir=NEXORA-v3.2" >> "$GITHUB_OUTPUT"
+          if [ -f "NEXORA-v3.3.zip" ]; then
+            unzip -q "NEXORA-v3.3.zip" -d _nexora_source
+            echo "project_dir=_nexora_source/NEXORA-v3.3" >> "$GITHUB_OUTPUT"
+          elif [ -d "NEXORA-v3.3/android" ]; then
+            echo "project_dir=NEXORA-v3.3" >> "$GITHUB_OUTPUT"
           else
-            echo "NEXORA v3.2 source archive was not found. Upload NEXORA-v3.2.zip to the repository root." >&2
+            echo "NEXORA v3.3 source archive was not found. Upload NEXORA-v3.3.zip to the repository root." >&2
             exit 1
           fi
 
-      - name: Verify source bundle and Android WebView assets
+      - name: Verify Web and Android asset parity
         shell: bash
         env:
           PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
@@ -45,15 +45,15 @@ jobs:
           test -f web/index.html
           test -f web/assets/brand/nexora-lockup-clear.svg
           test -f web/assets/brand/nexora-mark-clear.svg
-          test -f web/css/precision-fix-v3_2.css
+          test -f web/css/ultimate-reference-v3_3.css
           test -f android/app/src/main/assets/www/index.html
           cmp web/index.html android/app/src/main/assets/www/index.html
           cmp web/js/view.js android/app/src/main/assets/www/js/view.js
           cmp web/js/app.js android/app/src/main/assets/www/js/app.js
-          cmp web/sw.js android/app/src/main/assets/www/sw.js
-          cmp web/css/precision-fix-v3_2.css android/app/src/main/assets/www/css/precision-fix-v3_2.css
-          test -f android/app/src/main/assets/www/assets/brand/nexora-lockup-clear.svg
-          test -f android/app/src/main/assets/www/assets/images/hero-operator-v4.webp
+          cmp web/js/store.js android/app/src/main/assets/www/js/store.js
+          cmp web/css/ultimate-reference-v3_3.css android/app/src/main/assets/www/css/ultimate-reference-v3_3.css
+          cmp web/assets/brand/nexora-mark-clear.svg android/app/src/main/assets/www/assets/brand/nexora-mark-clear.svg
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -91,7 +91,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: NEXORA-v3.2-debug-apk
+          name: NEXORA-v3.3-debug-apk
           path: ${{ steps.locate.outputs.project_dir }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
