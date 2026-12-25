@@ -1,4 +1,4 @@
-name: Build NEXORA v3.1 Android APK
+name: Build NEXORA v3.2 Android APK
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nexora-v3-1-android-${{ github.ref }}
+  group: nexora-v3-2-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,6 +19,50 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Locate and extract NEXORA v3.2
+        id: locate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "NEXORA-v3.2.zip" ]; then
+            unzip -q "NEXORA-v3.2.zip" -d _nexora_source
+            echo "project_dir=_nexora_source/NEXORA-v3.2" >> "$GITHUB_OUTPUT"
+          elif [ -d "NEXORA-v3.2/android" ]; then
+            echo "project_dir=NEXORA-v3.2" >> "$GITHUB_OUTPUT"
+          else
+            echo "NEXORA v3.2 source archive was not found. Upload NEXORA-v3.2.zip to the repository root." >&2
+            exit 1
+          fi
+
+      - name: Verify source bundle and Android WebView assets
+        shell: bash
+        env:
+          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          test -f web/index.html
+          test -f web/assets/brand/nexora-lockup-clear.svg
+          test -f web/assets/brand/nexora-mark-clear.svg
+          test -f web/css/precision-fix-v3_2.css
+          test -f android/app/src/main/assets/www/index.html
+          cmp web/index.html android/app/src/main/assets/www/index.html
+          cmp web/js/view.js android/app/src/main/assets/www/js/view.js
+          cmp web/js/app.js android/app/src/main/assets/www/js/app.js
+          cmp web/sw.js android/app/src/main/assets/www/sw.js
+          cmp web/css/precision-fix-v3_2.css android/app/src/main/assets/www/css/precision-fix-v3_2.css
+          test -f android/app/src/main/assets/www/assets/brand/nexora-lockup-clear.svg
+          test -f android/app/src/main/assets/www/assets/images/hero-operator-v4.webp
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check JavaScript syntax
+        working-directory: ${{ steps.locate.outputs.project_dir }}
+        run: npm run check
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
@@ -30,43 +74,6 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
-      - name: Locate and extract NEXORA v3.1
-        id: locate
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f "NEXORA-v3.1.zip" ]; then
-            unzip -q "NEXORA-v3.1.zip" -d _nexora_source
-            echo "project_dir=_nexora_source/NEXORA-v3.1" >> "$GITHUB_OUTPUT"
-          elif [ -d "NEXORA-v3.1/android" ]; then
-            echo "project_dir=NEXORA-v3.1" >> "$GITHUB_OUTPUT"
-          elif [ -f "NEXORA-v3.0.zip" ]; then
-            echo "The repository still contains only the old v3.0 archive. Upload NEXORA-v3.1.zip first." >&2
-            exit 1
-          else
-            echo "NEXORA v3.1 source archive was not found." >&2
-            exit 1
-          fi
-
-      - name: Verify Web and Android bundles are synchronized
-        shell: bash
-        env:
-          PROJECT_DIR: ${{ steps.locate.outputs.project_dir }}
-        run: |
-          set -euo pipefail
-          WEB="$PROJECT_DIR/web"
-          ANDROID="$PROJECT_DIR/android/app/src/main/assets/www"
-          test -f "$PROJECT_DIR/android/app/build.gradle"
-          test -f "$ANDROID/index.html"
-          test -f "$ANDROID/css/reference-match-v3.css"
-          test -f "$ANDROID/assets/images/hero-operator-v4.webp"
-          test -f "$ANDROID/assets/images/event-nightfall-v4.webp"
-          test -f "$ANDROID/assets/images/custom-rooms-v4.webp"
-          cmp "$WEB/index.html" "$ANDROID/index.html"
-          cmp "$WEB/js/view.js" "$ANDROID/js/view.js"
-          cmp "$WEB/js/app.js" "$ANDROID/js/app.js"
-          cmp "$WEB/css/reference-match-v3.css" "$ANDROID/css/reference-match-v3.css"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v6
@@ -84,7 +91,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: NEXORA-v3.1-debug-apk
+          name: NEXORA-v3.2-debug-apk
           path: ${{ steps.locate.outputs.project_dir }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
